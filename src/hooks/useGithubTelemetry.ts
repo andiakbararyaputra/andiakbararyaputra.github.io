@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
 
+export interface RepoTelemetryMeta {
+  stars: number;
+  updatedAt: string;
+  language: string | null;
+}
+
+export type RepoTelemetryMap = Record<string, RepoTelemetryMeta>;
+
 export interface GithubTelemetryState {
   publicRepos: number;
   totalStars: number;
   followers: number;
   latestRepo: string;
+  reposByName: RepoTelemetryMap;
   isLive: boolean;
   fps: number;
   uptime: string;
@@ -15,14 +24,20 @@ interface CachedGithubPayload {
   totalStars: number;
   followers: number;
   latestRepo: string;
+  reposByName: RepoTelemetryMap;
 }
 
-const CACHE_KEY = 'aaap_gh_stats_v1';
+const CACHE_KEY = 'aaap_gh_stats_v2';
 const FALLBACK_STATS: CachedGithubPayload = {
   publicRepos: 9,
   totalStars: 4,
   followers: 2,
   latestRepo: 'tonal-dots',
+  reposByName: {
+    'tonal-dots': { stars: 2, updatedAt: '2026-12-02T00:00:00Z', language: 'Lua' },
+    'interview-app': { stars: 1, updatedAt: '2026-11-18T00:00:00Z', language: 'TypeScript' },
+    top250: { stars: 1, updatedAt: '2026-11-10T00:00:00Z', language: 'TypeScript' },
+  },
 };
 
 function formatUptime(totalSeconds: number): string {
@@ -42,7 +57,9 @@ function readCachedStats(): CachedGithubPayload | null {
       typeof parsed.publicRepos === 'number' &&
       typeof parsed.totalStars === 'number' &&
       typeof parsed.followers === 'number' &&
-      typeof parsed.latestRepo === 'string'
+      typeof parsed.latestRepo === 'string' &&
+      parsed.reposByName &&
+      typeof parsed.reposByName === 'object'
     ) {
       return parsed as CachedGithubPayload;
     }
@@ -92,11 +109,29 @@ export function useGithubTelemetry(measureFps = true): GithubTelemetryState {
         const reposData = (await reposRes.json()) as Array<{
           name?: string;
           stargazers_count?: number;
+          pushed_at?: string;
+          updated_at?: string;
+          language?: string | null;
         }>;
 
-        const totalStars = Array.isArray(reposData)
-          ? reposData.reduce((acc, item) => acc + (item.stargazers_count ?? 0), 0)
-          : FALLBACK_STATS.totalStars;
+        const reposByName: RepoTelemetryMap = {};
+        let totalStars = 0;
+        if (Array.isArray(reposData)) {
+          for (const repo of reposData) {
+            const stars = repo.stargazers_count ?? 0;
+            totalStars += stars;
+            if (repo.name) {
+              reposByName[repo.name.toLowerCase()] = {
+                stars,
+                updatedAt: repo.pushed_at ?? repo.updated_at ?? '',
+                language: repo.language ?? null,
+              };
+            }
+          }
+        } else {
+          totalStars = FALLBACK_STATS.totalStars;
+        }
+
         const latestRepo =
           Array.isArray(reposData) && reposData.length > 0 && reposData[0]?.name
             ? reposData[0].name
@@ -113,6 +148,8 @@ export function useGithubTelemetry(measureFps = true): GithubTelemetryState {
               ? userData.followers
               : FALLBACK_STATS.followers,
           latestRepo,
+          reposByName:
+            Object.keys(reposByName).length > 0 ? reposByName : FALLBACK_STATS.reposByName,
         };
 
         setGhStats(nextPayload);

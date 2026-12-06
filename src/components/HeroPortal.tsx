@@ -1,8 +1,6 @@
-import { useRef } from 'react';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { ArrowUpRight, FileText, Terminal } from 'lucide-react';
-import { Lang, PROFILE, UI_COPY } from '../data/portfolio';
+import { ArrowUpRight, FileText, GitBranch, GraduationCap, Layers, Star, Terminal } from 'lucide-react';
+import { Lang, PROFILE, PROJECTS, ProjectItem, UI_COPY } from '../data/portfolio';
+import { GithubTelemetryState } from '../hooks/useGithubTelemetry';
 import { useScrambleText } from '../hooks/useScrambleText';
 import { cyberAudio } from '../utils/sound';
 import { ThemePreset } from '../utils/preferences';
@@ -11,104 +9,34 @@ import { WireframeCanvas } from './WireframeCanvas';
 interface HeroPortalProps {
   lang: Lang;
   theme: ThemePreset;
+  telemetry: GithubTelemetryState;
   onOpenPalette: () => void;
   onOpenResume: () => void;
+  onOpenProject: (project: ProjectItem) => void;
   onScrollTo: (sectionId: string) => void;
 }
+
+const DOSSIER_STACK = ['TypeScript', 'Next.js 15', 'Fastify 5', 'Flutter', 'Python', 'Lua / Hyprland'];
 
 export function HeroPortal({
   lang,
   theme,
+  telemetry,
   onOpenPalette,
   onOpenResume,
+  onOpenProject,
   onScrollTo,
 }: HeroPortalProps) {
-  const pinRef = useRef<HTMLElement>(null);
-  const layerOneRef = useRef<HTMLDivElement>(null);
-  const layerTwoRef = useRef<HTMLDivElement>(null);
-  const cobaltGlowRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
-
   const heroCopy = UI_COPY.hero;
   const voltWord = useScrambleText(heroCopy.titleVolt);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-
-      mm.add(
-        '(min-width: 900px) and (prefers-reduced-motion: no-preference)',
-        () => {
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: pinRef.current,
-              start: 'top 62px',
-              end: '+=55%',
-              pin: true,
-              scrub: 0.35,
-              fastScrollEnd: true,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => {
-                if (progressBarRef.current) {
-                  progressBarRef.current.style.transform = `scaleX(${self.progress})`;
-                }
-              },
-            },
-          });
-
-          tl.to(
-            layerOneRef.current,
-            {
-              scale: 0.9,
-              yPercent: -4,
-              autoAlpha: 0,
-              force3D: true,
-              ease: 'none',
-            },
-            0,
-          )
-            .to(
-              cobaltGlowRef.current,
-              {
-                scale: 1.25,
-                opacity: 0.8,
-                force3D: true,
-                ease: 'none',
-              },
-              0,
-            )
-            .fromTo(
-              layerTwoRef.current,
-              {
-                autoAlpha: 0,
-                scale: 1.04,
-                pointerEvents: 'none',
-                force3D: true,
-              },
-              {
-                autoAlpha: 1,
-                scale: 1,
-                pointerEvents: 'auto',
-                force3D: true,
-                ease: 'power2.out',
-              },
-              0.38,
-            );
-        },
-      );
-
-      return () => mm.revert();
-    },
-    { scope: pinRef, dependencies: [] },
-  );
+  const flagshipProject = PROJECTS[0];
 
   return (
-    <section id="hero" ref={pinRef} className="hero-pin-stage">
-      <div ref={cobaltGlowRef} className="hero-ambient-cobalt" aria-hidden="true" />
+    <section id="hero" className="hero-pin-stage">
+      <div className="hero-ambient-cobalt" aria-hidden="true" />
 
-      {/* STAGE 1: Hero Composition */}
-      <div ref={layerOneRef} className="hero-layer-one">
+      {/* Primary Hero Split: Value Proposition + Live Engineer Dossier */}
+      <div className="hero-layer-one">
         <div className="hero-left-col">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
@@ -244,88 +172,106 @@ export function HeroPortal({
           </div>
         </div>
 
-        {/* Right HUD Frame: Cyber Core Artwork + Theme-Synced Wireframe Canvas */}
+        {/* Right HUD Frame: Live Engineer Dossier Panel over WireframeCanvas */}
         <div className="hero-right-col">
           <div className="hero-visual-frame hud-crosshair-box chamfer-card">
-            <img
-              src="/images/hero-cyber-core.jpg"
-              alt="Andi Akbar Arya Putra HUD Core Artwork"
-              decoding="async"
-            />
-            <div className="hero-holo-scan" aria-hidden="true" />
-
-            <WireframeCanvas theme={theme} />
-
-            {/* Top-left HUD status */}
-            <div
-              style={{
-                position: 'absolute',
-                top: '14px',
-                left: '14px',
-                zIndex: 4,
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.7rem',
-                letterSpacing: '0.08em',
-                color: 'var(--accent-volt)',
-                background: 'rgba(6, 7, 10, 0.78)',
-                border: '1px solid rgba(255,255,255,0.16)',
-                padding: '5px 10px',
-              }}
-            >
-              &gt;NODE_MKS_08 // ONLINE
+            <div className="hero-canvas-backdrop" aria-hidden="true">
+              <WireframeCanvas theme={theme} />
             </div>
 
-            {/* Vertical SVG HUD Barcode on left */}
-            <svg
-              width="14"
-              height="92"
-              viewBox="0 0 14 92"
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                left: '14px',
-                bottom: '44px',
-                zIndex: 4,
-                opacity: 0.78,
-              }}
-            >
-              <rect y="0" width="14" height="4" fill="var(--accent-volt)" />
-              <rect y="8" width="10" height="2" fill="#F4F6FA" />
-              <rect y="14" width="14" height="6" fill="#F4F6FA" />
-              <rect y="24" width="8" height="2" fill="var(--accent-cyan)" />
-              <rect y="30" width="14" height="3" fill="#F4F6FA" />
-              <rect y="37" width="12" height="8" fill="#F4F6FA" />
-              <rect y="49" width="14" height="2" fill="var(--accent-volt)" />
-              <rect y="55" width="9" height="5" fill="#F4F6FA" />
-              <rect y="64" width="14" height="2" fill="#F4F6FA" />
-              <rect y="70" width="14" height="10" fill="#F4F6FA" />
-              <rect y="84" width="14" height="4" fill="var(--accent-volt)" />
-            </svg>
+            <div className="hero-dossier-card">
+              <div className="hero-dossier-header">
+                <span className="hero-dossier-node">
+                  ENGINEER_DOSSIER // {PROFILE.coordinates.node}
+                </span>
+                <span className="hero-dossier-badge">
+                  <span className="pulse-dot" style={{ width: '6px', height: '6px' }} />
+                  {lang === 'id' ? 'TERSEDIA' : 'AVAILABLE'}
+                </span>
+              </div>
 
-            {/* Bottom-right Scene Tag */}
-            <div
-              style={{
-                position: 'absolute',
-                right: '14px',
-                bottom: '14px',
-                zIndex: 4,
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.7rem',
-                letterSpacing: '0.1em',
-                color: 'var(--ink-secondary)',
-                background: 'rgba(6, 7, 10, 0.85)',
-                padding: '4px 10px',
-                border: '1px solid rgba(255,255,255,0.14)',
-              }}
-            >
-              //SCN_01 · {PROFILE.brandCode}
+              <div className="hero-dossier-role-block">
+                <div className="hero-dossier-label">
+                  {lang === 'id' ? 'TARGET_PERAN' : 'TARGET_ROLE'}
+                </div>
+                <div className="hero-dossier-role">
+                  {lang === 'id'
+                    ? 'Full-Stack & Systems Engineer (Magang / Junior)'
+                    : 'Full-Stack & Systems Engineer (Intern / Junior)'}
+                </div>
+              </div>
+
+              <div className="hero-dossier-stats">
+                <div className="hero-dossier-stat">
+                  <div className="hero-dossier-stat-label">
+                    <Layers size={12} style={{ color: 'var(--accent-volt)' }} />
+                    <span>{lang === 'id' ? 'REPOS' : 'REPOS'}</span>
+                  </div>
+                  <div className="hero-dossier-stat-val">{telemetry.publicRepos}</div>
+                </div>
+
+                <div className="hero-dossier-stat">
+                  <div className="hero-dossier-stat-label">
+                    <Star size={12} style={{ color: 'var(--accent-cyan)' }} />
+                    <span>STARS</span>
+                  </div>
+                  <div className="hero-dossier-stat-val">{telemetry.totalStars}</div>
+                </div>
+
+                <div className="hero-dossier-stat">
+                  <div className="hero-dossier-stat-label">
+                    <GitBranch size={12} style={{ color: 'var(--accent-volt)' }} />
+                    <span>{lang === 'id' ? 'TERBARU' : 'LATEST'}</span>
+                  </div>
+                  <div className="hero-dossier-stat-val mono-truncate" title={telemetry.latestRepo}>
+                    {telemetry.latestRepo}
+                  </div>
+                </div>
+              </div>
+
+              <div className="hero-dossier-stack-wrap">
+                <div className="hero-dossier-label">
+                  {lang === 'id' ? 'STACK_UTAMA' : 'CORE_STACK'}
+                </div>
+                <div className="hero-dossier-chips">
+                  {DOSSIER_STACK.map((item) => (
+                    <span key={item} className="hero-dossier-chip">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="hero-dossier-edu">
+                <GraduationCap size={15} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+                <span>
+                  {PROFILE.education.shortInstitution} · {PROFILE.education.degree[lang]}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="hero-dossier-cta"
+                onClick={() => {
+                  cyberAudio.playClickBlip();
+                  onOpenProject(flagshipProject);
+                }}
+                onMouseEnter={() => cyberAudio.playHoverTick()}
+              >
+                <span>
+                  {lang === 'id'
+                    ? `LIHAT PROYEK UTAMA // ${flagshipProject.title}`
+                    : `INSPECT FLAGSHIP // ${flagshipProject.title}`}
+                </span>
+                <ArrowUpRight size={14} />
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* STAGE 2: Pinned Chapter Reveal (System Overview) */}
-      <div ref={layerTwoRef} className="hero-layer-two">
+      {/* System Overview Strip (Always Accessible in Normal Flow) */}
+      <div className="hero-layer-two">
         <div className="manifesto-card hud-crosshair-box chamfer-card">
           <div
             style={{
@@ -350,8 +296,8 @@ export function HeroPortal({
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
               gap: '24px',
-              marginTop: '26px',
-              paddingTop: '24px',
+              marginTop: '24px',
+              paddingTop: '22px',
               borderTop: '1px solid var(--grid-line)',
             }}
           >
@@ -393,11 +339,6 @@ export function HeroPortal({
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Desktop Pinned Scroll Progress Indicator */}
-      <div className="hero-progress-track" aria-hidden="true">
-        <div ref={progressBarRef} className="hero-progress-fill" />
       </div>
     </section>
   );

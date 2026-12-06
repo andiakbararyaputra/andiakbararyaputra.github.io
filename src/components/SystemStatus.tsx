@@ -1,7 +1,7 @@
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Terminal } from 'lucide-react';
 import { Lang, ProjectItem, STACK_GROUPS, UI_COPY } from '../data/portfolio';
-import { useGithubTelemetry } from '../hooks/useGithubTelemetry';
+import { GithubTelemetryState } from '../hooks/useGithubTelemetry';
 import { autocompleteCyberCommand, runCyberCommand } from '../utils/commands';
 import { ThemePreset } from '../utils/preferences';
 import { cyberAudio } from '../utils/sound';
@@ -10,6 +10,7 @@ interface SystemStatusProps {
   lang: Lang;
   theme: ThemePreset;
   soundEnabled: boolean;
+  telemetry: GithubTelemetryState;
   onSetLang: (next: Lang) => void;
   onSetTheme: (next: ThemePreset) => void;
   onSetSound: (next: boolean) => void;
@@ -44,6 +45,7 @@ export function SystemStatus({
   lang,
   theme,
   soundEnabled,
+  telemetry,
   onSetLang,
   onSetTheme,
   onSetSound,
@@ -53,22 +55,6 @@ export function SystemStatus({
   onReboot,
 }: SystemStatusProps) {
   const header = UI_COPY.systemHeader;
-  const sectionRef = useRef<HTMLElement>(null);
-  const [isSystemVisible, setIsSystemVisible] = useState(false);
-  const telemetry = useGithubTelemetry(isSystemVisible);
-
-  useEffect(() => {
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setIsSystemVisible(entries[0]?.isIntersecting ?? false);
-      },
-      { rootMargin: '120px' },
-    );
-    observer.observe(sectionEl);
-    return () => observer.disconnect();
-  }, []);
 
   const [input, setInput] = useState('');
   const [cmdHistory, setCmdHistory] = useState<string[]>([]);
@@ -167,7 +153,7 @@ export function SystemStatus({
   const repoSegments = Math.min(20, Math.max(4, telemetry.publicRepos));
 
   return (
-    <section id="system" ref={sectionRef}>
+    <section id="system">
       <div className="section-header-bar">
         <div>
           <div className="section-index-tag">{header.tag}</div>

@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, FileText, Menu, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  FileText,
+  Menu,
+  SlidersHorizontal,
+  Terminal,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { Lang, PROFILE, UI_COPY } from '../data/portfolio';
 import { cyberAudio } from '../utils/sound';
 import { THEME_ORDER, THEME_PRESETS, ThemePreset } from '../utils/preferences';
@@ -40,7 +50,7 @@ export function HudNavbar({
   activeSection,
   soundEnabled,
   onToggleLang,
-  onCycleTheme,
+  onCycleTheme: _onCycleTheme,
   onSelectTheme,
   onToggleSound,
   onOpenPalette,
@@ -49,17 +59,44 @@ export function HudNavbar({
 }: HudNavbarProps) {
   const [sysTime, setSysTime] = useState(formatUtc8Clock);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [hudPopoverOpen, setHudPopoverOpen] = useState(false);
   const stickyCtaWrapRef = useRef<HTMLDivElement>(null);
   const railFillLeftRef = useRef<HTMLDivElement>(null);
   const railFillRightRef = useRef<HTMLDivElement>(null);
   const scrollPctRef = useRef<HTMLSpanElement>(null);
+  const hudWrapRef = useRef<HTMLDivElement>(null);
+  const hudTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (!hudPopoverOpen) return;
     const timer = window.setInterval(() => {
       setSysTime(formatUtc8Clock());
     }, 1000);
+    setSysTime(formatUtc8Clock());
     return () => window.clearInterval(timer);
-  }, []);
+  }, [hudPopoverOpen]);
+
+  useEffect(() => {
+    if (!hudPopoverOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setHudPopoverOpen(false);
+        hudTriggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (hudWrapRef.current && !hudWrapRef.current.contains(e.target as Node)) {
+        setHudPopoverOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [hudPopoverOpen]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -166,35 +203,6 @@ export function HudNavbar({
           </nav>
 
           <div className="hud-nav-controls">
-            <div
-              className="hud-ctrl-cell hud-ctrl-label-hide-lg"
-              style={{ cursor: 'default', color: 'var(--ink-secondary)' }}
-              title="Makassar Local Time (UTC+8)"
-            >
-              <span className="pulse-dot" style={{ width: '6px', height: '6px' }} />
-              <span>
-                {sysTime}
-                <span className="hud-ctrl-hide-1440"> UTC+8</span>
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className="hud-ctrl-cell hud-ctrl-hide-mobile"
-              onClick={() => {
-                cyberAudio.playClickBlip();
-                onCycleTheme();
-              }}
-              aria-label={`Switch color theme (current: ${THEME_PRESETS[theme].label})`}
-              title={`Theme preset: ${THEME_PRESETS[theme].label}`}
-            >
-              <span
-                className="theme-dot"
-                style={{ backgroundColor: THEME_PRESETS[theme].primary }}
-              />
-              <span>{THEME_PRESETS[theme].label}</span>
-            </button>
-
             <button
               type="button"
               className="hud-ctrl-cell"
@@ -213,16 +221,81 @@ export function HudNavbar({
               </span>
             </button>
 
-            <button
-              type="button"
-              className={`hud-ctrl-cell hud-ctrl-hide-mobile ${soundEnabled ? 'active' : ''}`}
-              onClick={onToggleSound}
-              aria-label={soundEnabled ? 'Mute HUD audio' : 'Enable HUD audio'}
-              title={soundEnabled ? 'HUD Audio: ON' : 'HUD Audio: OFF'}
-            >
-              {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-              <span className="hud-ctrl-label-hide-sm">{soundEnabled ? 'SFX_ON' : 'SFX_OFF'}</span>
-            </button>
+            <div ref={hudWrapRef} className="hud-popover-wrap hud-ctrl-hide-mobile">
+              <button
+                ref={hudTriggerRef}
+                type="button"
+                className={`hud-ctrl-cell ${hudPopoverOpen ? 'active' : ''}`}
+                onClick={() => {
+                  cyberAudio.playClickBlip();
+                  setHudPopoverOpen((prev) => !prev);
+                }}
+                aria-expanded={hudPopoverOpen}
+                aria-haspopup="true"
+                aria-label="HUD settings: theme, sound, and local clock"
+                title="HUD settings (Theme, SFX, Makassar Clock)"
+              >
+                <span
+                  className="theme-dot"
+                  style={{ backgroundColor: THEME_PRESETS[theme].primary }}
+                />
+                <SlidersHorizontal size={13} />
+                <span>HUD</span>
+                <ChevronDown size={12} />
+              </button>
+
+              {hudPopoverOpen && (
+                <div
+                  className="hud-settings-popover chamfer-card"
+                  role="region"
+                  aria-label="HUD preferences"
+                >
+                  <div className="hud-popover-row hud-popover-clock">
+                    <span className="hud-popover-label">MAKASSAR // UTC+8</span>
+                    <span className="hud-popover-clock-val">
+                      <span className="pulse-dot" style={{ width: '6px', height: '6px' }} />
+                      {sysTime}
+                    </span>
+                  </div>
+
+                  <div className="hud-popover-section">
+                    <div className="hud-popover-label">THEME_PRESET</div>
+                    <div className="hud-popover-themes">
+                      {THEME_ORDER.map((presetKey) => {
+                        const tokens = THEME_PRESETS[presetKey];
+                        const isSelected = theme === presetKey;
+                        return (
+                          <button
+                            key={presetKey}
+                            type="button"
+                            className={`hud-popover-theme-btn ${isSelected ? 'active' : ''}`}
+                            onClick={() => {
+                              cyberAudio.playClickBlip();
+                              onSelectTheme(presetKey);
+                            }}
+                          >
+                            <span className="theme-dot" style={{ backgroundColor: tokens.primary }} />
+                            <span>{tokens.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`hud-popover-sfx-btn ${soundEnabled ? 'active' : ''}`}
+                    onClick={onToggleSound}
+                  >
+                    <span>{lang === 'id' ? 'AUDIO SYNTH HUD' : 'HUD AUDIO SYNTH'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                      {soundEnabled ? 'SFX_ON' : 'SFX_OFF'}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

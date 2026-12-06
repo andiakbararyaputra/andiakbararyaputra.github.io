@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { Lang, PROJECTS, ProjectItem } from './data/portfolio';
+import { useGithubTelemetry } from './hooks/useGithubTelemetry';
 import { cyberAudio } from './utils/sound';
 import {
   THEME_ORDER,
@@ -10,7 +11,6 @@ import {
   applyThemePreset,
   getInitialLang,
   getInitialTheme,
-  hasBootedInSession,
   persistLang,
   resetBootSession,
 } from './utils/preferences';
@@ -47,16 +47,18 @@ function resolveProjectFromHash(): ProjectItem | null {
 }
 
 export function App() {
-  const [booted, setBooted] = useState<boolean>(() => hasBootedInSession());
+  const [booted, setBooted] = useState<boolean>(true);
   const [lang, setLang] = useState<Lang>(() => getInitialLang());
   const [theme, setTheme] = useState<ThemePreset>(() => getInitialTheme());
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(false);
+  const [isSystemVisible, setIsSystemVisible] = useState(false);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(() =>
     resolveProjectFromHash(),
   );
   const [activeSection, setActiveSection] = useState<string>('hero');
+  const telemetry = useGithubTelemetry(isSystemVisible);
 
   useEffect(() => {
     persistLang(lang);
@@ -87,6 +89,19 @@ export function App() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const systemEl = document.getElementById('system');
+    if (!systemEl) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsSystemVisible(entries[0]?.isIntersecting ?? false);
+      },
+      { rootMargin: '120px' },
+    );
+    observer.observe(systemEl);
+    return () => observer.disconnect();
   }, []);
 
   const handleSelectProject = useCallback((project: ProjectItem | null) => {
@@ -209,6 +224,9 @@ export function App() {
 
   return (
     <div className="cyber-app">
+      <a href="#main-content" className="skip-to-content">
+        {lang === 'id' ? 'Lompat ke konten utama' : 'Skip to main content'}
+      </a>
       <div className="cyber-scanlines" aria-hidden="true" />
 
       {!booted && <BootSequence onComplete={() => setBooted(true)} />}
@@ -227,13 +245,15 @@ export function App() {
         onScrollTo={handleScrollTo}
       />
 
-      <main className="cyber-shell">
+      <main id="main-content" className="cyber-shell">
         <div className="cyber-container">
           <HeroPortal
             lang={lang}
             theme={theme}
+            telemetry={telemetry}
             onOpenPalette={() => setPaletteOpen(true)}
             onOpenResume={() => setResumeOpen(true)}
+            onOpenProject={handleSelectProject}
             onScrollTo={handleScrollTo}
           />
           <CorePrinciples lang={lang} />
@@ -248,6 +268,7 @@ export function App() {
             lang={lang}
             theme={theme}
             soundEnabled={soundEnabled}
+            telemetry={telemetry}
             onSetLang={setLang}
             onSetTheme={setTheme}
             onSetSound={handleSetSound}
