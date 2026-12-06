@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Printer, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, Printer, X } from 'lucide-react';
 import {
   EXPERIENCE_TIMELINE,
   Lang,
@@ -16,9 +16,14 @@ interface ResumeModalProps {
   onSetLang: (next: Lang) => void;
 }
 
+const CURATED_CV_IDS = ['tonal-dots', 'interview-app', 'top250', 'finara', 'sifa-falak'];
+
 export function ResumeModal({ open, lang, onClose, onSetLang }: ResumeModalProps) {
+  const [cvCopied, setCvCopied] = useState(false);
+
   useEffect(() => {
     if (!open) return;
+    setCvCopied(false);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -33,7 +38,53 @@ export function ResumeModal({ open, lang, onClose, onSetLang }: ResumeModalProps
 
   const experienceEntries = EXPERIENCE_TIMELINE.filter((item) => item.type !== 'education');
   const educationEntry = EXPERIENCE_TIMELINE.find((item) => item.type === 'education');
-  const selectedProjects = PROJECTS.slice(0, 6);
+  const selectedProjects = CURATED_CV_IDS.map((id) =>
+    PROJECTS.find((p) => p.id === id),
+  ).filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+  const handleCopyPlainTextCv = async () => {
+    cyberAudio.playClickBlip();
+    const lines: string[] = [
+      PROFILE.fullName.toUpperCase(),
+      lang === 'id'
+        ? 'Software & Systems Engineer | Mahasiswa S1 Teknik Informatika'
+        : 'Software & Systems Engineer | Informatics Engineering Undergraduate',
+      `Makassar, Indonesia | ${PROFILE.email} | github.com/andiakbararyaputra | andiakbararyaputra.github.io`,
+      '',
+      lang === 'id' ? 'RINGKASAN PROFIL' : 'PROFESSIONAL SUMMARY',
+      PROFILE.summary[lang],
+      '',
+      lang === 'id' ? 'PENDIDIKAN' : 'EDUCATION',
+      `${PROFILE.education.institution} — ${PROFILE.education.degree[lang]} (${PROFILE.education.period[lang]})`,
+      ...(educationEntry ? educationEntry.bullets[lang].map((b) => `- ${b}`) : []),
+      '',
+      lang === 'id' ? 'PENGALAMAN & RISET' : 'EXPERIENCE & RESEARCH',
+      ...experienceEntries.flatMap((entry) => [
+        `${entry.role[lang]} (${entry.org[lang]}) | ${entry.period[lang]}`,
+        ...entry.bullets[lang].map((b) => `- ${b}`),
+      ]),
+      '',
+      lang === 'id' ? 'PROYEK PILIHAN' : 'SELECTED PROJECTS',
+      ...selectedProjects.map(
+        (p) =>
+          `- ${p.title} [${p.stack.slice(0, 4).join(', ')}]: ${p.tagline[lang]} (${p.metrics[lang][0]})`,
+      ),
+      '',
+      lang === 'id' ? 'KEAHLIAN TEKNIS' : 'TECHNICAL SKILLS',
+      ...STACK_GROUPS.map(
+        (g) =>
+          `- ${g.label[lang].replace(/^\d+\s*\/\/\s*/, '')}: ${g.items.map((i) => i.name).join(', ')}`,
+      ),
+    ];
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCvCopied(true);
+      window.setTimeout(() => setCvCopied(false), 2500);
+    } catch {
+      // Ignore if clipboard unavailable
+    }
+  };
 
   return (
     <div
@@ -63,6 +114,23 @@ export function ResumeModal({ open, lang, onClose, onSetLang }: ResumeModalProps
               }}
             >
               <span>LANG: {lang.toUpperCase()}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`modal-hud-btn ${cvCopied ? 'active' : ''}`}
+              onClick={() => void handleCopyPlainTextCv()}
+            >
+              {cvCopied ? <Check size={13} /> : <Copy size={13} />}
+              <span>
+                {cvCopied
+                  ? lang === 'id'
+                    ? 'TERSALIN'
+                    : 'COPIED'
+                  : lang === 'id'
+                    ? 'SALIN CV TEKS'
+                    : 'COPY PLAIN-TEXT CV'}
+              </span>
             </button>
 
             <button

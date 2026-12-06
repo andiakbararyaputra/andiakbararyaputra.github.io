@@ -74,10 +74,6 @@ export const PROFILE = {
   githubUrl: 'https://github.com/andiakbararyaputra',
   portfolioUrl: 'https://andiakbararyaputra.github.io',
   tonalDotsUrl: 'https://github.com/andiakbararyaputra/tonal-dots',
-  linkedinLabel: {
-    en: 'LINKEDIN // SOON',
-    id: 'LINKEDIN // SEGERA',
-  },
   location: 'Makassar, Indonesia // UTC+8',
   education: {
     institution: 'Universitas Muhammadiyah Makassar',

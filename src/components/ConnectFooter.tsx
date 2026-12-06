@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Copy, FileText, Github, Linkedin, Mail } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, FileText, Github, Mail, Send } from 'lucide-react';
 import { Lang, PROFILE, UI_COPY } from '../data/portfolio';
 import { THEME_PRESETS, ThemePreset } from '../utils/preferences';
 import { cyberAudio } from '../utils/sound';
@@ -10,6 +10,39 @@ interface ConnectFooterProps {
   theme: ThemePreset;
   onOpenResume: () => void;
 }
+
+type InquiryIntent = 'internship' | 'fullstack' | 'oss';
+
+const INQUIRY_INTENTS: Array<{
+  id: InquiryIntent;
+  label: Record<Lang, string>;
+  subject: Record<Lang, string>;
+}> = [
+  {
+    id: 'internship',
+    label: { en: 'Internship / Junior Role', id: 'Magang / Junior Role' },
+    subject: {
+      en: 'Internship / Junior Software Engineer Opportunity',
+      id: 'Peluang Magang / Junior Software Engineer',
+    },
+  },
+  {
+    id: 'fullstack',
+    label: { en: 'Full-Stack / Mobile', id: 'Full-Stack / Mobile' },
+    subject: {
+      en: 'Full-Stack Web / Mobile Project Inquiry',
+      id: 'Diskusi Proyek Web Full-Stack / Mobile',
+    },
+  },
+  {
+    id: 'oss',
+    label: { en: 'Open-Source / Collab', id: 'Open-Source / Kolaborasi' },
+    subject: {
+      en: 'Open-Source / Technical Collaboration',
+      id: 'Kolaborasi Teknis / Open-Source',
+    },
+  },
+];
 
 function HypercubeCanvas({ theme }: { theme: ThemePreset }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -55,7 +88,7 @@ function HypercubeCanvas({ theme }: { theme: ThemePreset }) {
 
     const drawFrame = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const size = 230;
+      const size = 210;
       if (canvas.width !== size * dpr) {
         canvas.width = size * dpr;
         canvas.height = size * dpr;
@@ -67,8 +100,8 @@ function HypercubeCanvas({ theme }: { theme: ThemePreset }) {
       const cx = size / 2;
       const cy = size / 2;
 
-      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 96);
-      grad.addColorStop(0, `rgba(${tokens.secondaryRgb}, 0.42)`);
+      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 88);
+      grad.addColorStop(0, `rgba(${tokens.secondaryRgb}, 0.38)`);
       grad.addColorStop(0.55, `rgba(${tokens.primaryRgb}, 0.14)`);
       grad.addColorStop(1, 'rgba(6, 7, 10, 0)');
       ctx.fillStyle = grad;
@@ -92,12 +125,11 @@ function HypercubeCanvas({ theme }: { theme: ThemePreset }) {
 
         const zProj = 2.6 / (3.4 - z3);
         return {
-          sx: cx + x3 * zProj * 46,
-          sy: cy + y3 * zProj * 46,
+          sx: cx + x3 * zProj * 42,
+          sy: cy + y3 * zProj * 42,
         };
       });
 
-      // Batch primary and secondary edges into two stroke passes
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = `rgba(${tokens.primaryRgb}, 0.8)`;
       ctx.beginPath();
@@ -177,10 +209,10 @@ function HypercubeCanvas({ theme }: { theme: ThemePreset }) {
   return (
     <canvas
       ref={canvasRef}
-      width={230}
-      height={230}
+      width={210}
+      height={210}
       aria-hidden="true"
-      style={{ width: '230px', height: '230px', margin: '0 auto' }}
+      style={{ width: '210px', height: '210px', margin: '0 auto' }}
     />
   );
 }
@@ -188,6 +220,10 @@ function HypercubeCanvas({ theme }: { theme: ThemePreset }) {
 export function ConnectFooter({ lang, theme, onOpenResume }: ConnectFooterProps) {
   const header = UI_COPY.connectHeader;
   const [emailCopied, setEmailCopied] = useState(false);
+  const [briefCopied, setBriefCopied] = useState(false);
+  const [intent, setIntent] = useState<InquiryIntent>('internship');
+  const [senderName, setSenderName] = useState('');
+  const [briefText, setBriefText] = useState('');
 
   const handleCopyEmail = async () => {
     cyberAudio.playClickBlip();
@@ -200,10 +236,50 @@ export function ConnectFooter({ lang, theme, onOpenResume }: ConnectFooterProps)
     }
   };
 
+  const activeIntent = INQUIRY_INTENTS.find((item) => item.id === intent) ?? INQUIRY_INTENTS[0];
+
+  const buildBriefPayload = () => {
+    const subject = senderName.trim()
+      ? `[${activeIntent.subject[lang]}] — ${senderName.trim()}`
+      : activeIntent.subject[lang];
+    const defaultNote =
+      lang === 'id'
+        ? 'Halo Andi, saya tertarik berdiskusi mengenai peran/proyek terkait.'
+        : 'Hi Andi, I would like to connect regarding an engineering opportunity.';
+    const messageBody = briefText.trim() || defaultNote;
+    const fromLine = senderName.trim()
+      ? lang === 'id'
+        ? `Dari: ${senderName.trim()}\n`
+        : `From: ${senderName.trim()}\n`
+      : '';
+    const fullBody = `${fromLine}${lang === 'id' ? 'Topik' : 'Topic'}: ${activeIntent.label[lang]}\n\n${messageBody}`;
+    return { subject, fullBody };
+  };
+
+  const handleOpenMailto = () => {
+    cyberAudio.playClickBlip();
+    const { subject, fullBody } = buildBriefPayload();
+    const mailtoUrl = `mailto:${PROFILE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(fullBody)}`;
+    window.location.href = mailtoUrl;
+  };
+
+  const handleCopyBrief = async () => {
+    cyberAudio.playClickBlip();
+    const { subject, fullBody } = buildBriefPayload();
+    const formatted = `To: ${PROFILE.email}\nSubject: ${subject}\n\n${fullBody}`;
+    try {
+      await navigator.clipboard.writeText(formatted);
+      setBriefCopied(true);
+      window.setTimeout(() => setBriefCopied(false), 2500);
+    } catch {
+      // Fallback gracefully if clipboard API is unavailable
+    }
+  };
+
   return (
     <footer id="connect">
       <div className="connect-grid">
-        {/* Left: Call to action */}
+        {/* Left: Call to action + 4D Tesseract */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="section-index-tag" style={{ marginBottom: 0 }}>
             {header.tag}
@@ -228,24 +304,110 @@ export function ConnectFooter({ lang, theme, onOpenResume }: ConnectFooterProps)
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
             BASED IN {PROFILE.location.toUpperCase()}
           </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px', paddingTop: '6px' }}>
+            <HypercubeCanvas theme={theme} />
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.66rem',
+                letterSpacing: '0.14em',
+                color: 'var(--ink-muted)',
+              }}
+            >
+              4D_TESSERACT // {PROFILE.coordinates.node}
+            </span>
+          </div>
         </div>
 
-        {/* Center: Rotating 4D Tesseract synced to theme */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-          <HypercubeCanvas theme={theme} />
-          <span
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.68rem',
-              letterSpacing: '0.14em',
-              color: 'var(--ink-muted)',
-            }}
-          >
-            4D_TESSERACT // {PROFILE.coordinates.node}
-          </span>
+        {/* Center: Recruiter Quick-Brief Composer (Zero Backend) */}
+        <div className="quick-brief-card hud-crosshair-box chamfer-card">
+          <div className="quick-brief-header">
+            <span className="quick-brief-tag">
+              {lang === 'id' ? '// KIRIM_RINGKASAN_CEPAT' : '// RECRUITER_QUICK_BRIEF'}
+            </span>
+            <span className="quick-brief-sub">MAILTO // CLIPBOARD</span>
+          </div>
+
+          <div className="quick-brief-pills" role="group" aria-label={lang === 'id' ? 'Jenis kontak' : 'Inquiry type'}>
+            {INQUIRY_INTENTS.map((item) => {
+              const active = intent === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`quick-brief-pill ${active ? 'active' : ''}`}
+                  onClick={() => {
+                    cyberAudio.playClickBlip();
+                    setIntent(item.id);
+                  }}
+                >
+                  {item.label[lang]}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="quick-brief-fields">
+            <input
+              type="text"
+              value={senderName}
+              onChange={(e) => setSenderName(e.target.value)}
+              placeholder={
+                lang === 'id'
+                  ? 'Nama / Perusahaan (opsional)'
+                  : 'Name / Company (optional)'
+              }
+              aria-label={lang === 'id' ? 'Nama atau perusahaan' : 'Name or company'}
+              className="quick-brief-input"
+            />
+            <textarea
+              rows={3}
+              value={briefText}
+              onChange={(e) => setBriefText(e.target.value)}
+              placeholder={
+                lang === 'id'
+                  ? 'Ceritakan singkat posisi, proyek, atau jadwal diskusi...'
+                  : 'Short brief on the role, project scope, or preferred schedule...'
+              }
+              aria-label={lang === 'id' ? 'Pesan singkat' : 'Short brief'}
+              className="quick-brief-textarea"
+            />
+          </div>
+
+          <div className="quick-brief-actions">
+            <button
+              type="button"
+              className="volt-cta"
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={handleOpenMailto}
+              onMouseEnter={() => cyberAudio.playHoverTick()}
+            >
+              <Send size={14} />
+              <span>{lang === 'id' ? 'BUKA DI EMAIL' : 'OPEN IN EMAIL'}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`ghost-cta ${briefCopied ? 'active' : ''}`}
+              onClick={() => void handleCopyBrief()}
+              onMouseEnter={() => cyberAudio.playHoverTick()}
+            >
+              {briefCopied ? <Check size={14} style={{ color: 'var(--accent-volt)' }} /> : <Copy size={14} />}
+              <span>
+                {briefCopied
+                  ? lang === 'id'
+                    ? 'TERSALIN'
+                    : 'COPIED'
+                  : lang === 'id'
+                    ? 'SALIN PESAN'
+                    : 'COPY BRIEF'}
+              </span>
+            </button>
+          </div>
         </div>
 
-        {/* Right: Contact Channels, Copy Email, ATS CV & Real Scannable QR Card */}
+        {/* Right: Direct Channels, Copy Email, ATS CV & Scannable QR Card */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <a
             href={PROFILE.githubUrl}
@@ -313,17 +475,6 @@ export function ConnectFooter({ lang, theme, onOpenResume }: ConnectFooterProps)
             <ArrowUpRight size={15} />
           </button>
 
-          <div
-            className="passive-channel-badge"
-            aria-label="LinkedIn status pending"
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-              <Linkedin size={16} style={{ opacity: 0.5 }} />
-              <span>{PROFILE.linkedinLabel[lang]}</span>
-            </span>
-            <span className="passive-status-tag">PENDING</span>
-          </div>
-
           <div className="qr-card">
             <QrMatrixSvg size={88} />
             <div className="qr-card-meta">
@@ -339,32 +490,9 @@ export function ConnectFooter({ lang, theme, onOpenResume }: ConnectFooterProps)
         </div>
       </div>
 
-      {/* Bottom Hazard Caution Strip */}
-      <div
-        className="hazard-stripes"
-        style={{
-          padding: '10px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderTop: '1px solid var(--grid-line)',
-        }}
-      >
-        <div
-          style={{
-            background: '#06070a',
-            border: '1px solid var(--grid-line-bright)',
-            padding: '6px 18px',
-            fontFamily: 'var(--font-mono)',
-            fontSize: '0.76rem',
-            fontWeight: 700,
-            letterSpacing: '0.12em',
-            color: 'var(--accent-volt)',
-            textAlign: 'center',
-          }}
-        >
-          {header.footerStrip}
-        </div>
+      {/* Refined Technical HUD Bottom Footer Strip */}
+      <div className="hud-footer-strip-wrap">
+        <div className="hud-footer-strip-text">{header.footerStrip}</div>
       </div>
     </footer>
   );

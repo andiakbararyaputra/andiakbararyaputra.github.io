@@ -246,7 +246,6 @@ export function runCyberCommand(raw: string, ctx: CommandContext): CommandOutput
           `GITHUB   : ${PROFILE.githubUrl}`,
           `EMAIL    : ${PROFILE.email}`,
           `WEB      : ${PROFILE.portfolioUrl}`,
-          `LINKEDIN : ${PROFILE.linkedinLabel[ctx.lang]}`,
           `LOCATION : ${PROFILE.location}`,
         ],
       };
