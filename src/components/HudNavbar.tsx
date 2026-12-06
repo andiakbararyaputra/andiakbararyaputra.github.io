@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Lang, PROFILE, UI_COPY } from '../data/portfolio';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { cyberAudio } from '../utils/sound';
 import { THEME_ORDER, THEME_PRESETS, ThemePreset } from '../utils/preferences';
 
@@ -66,6 +67,9 @@ export function HudNavbar({
   const scrollPctRef = useRef<HTMLSpanElement>(null);
   const hudWrapRef = useRef<HTMLDivElement>(null);
   const hudTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(drawerRef, drawerOpen);
 
   useEffect(() => {
     if (!hudPopoverOpen) return;
@@ -358,6 +362,8 @@ export function HudNavbar({
       {/* Mobile HUD Navigation Drawer (<900px) */}
       {drawerOpen && (
         <div
+          ref={drawerRef}
+          tabIndex={-1}
           className="mobile-hud-drawer"
           role="dialog"
           aria-modal="true"

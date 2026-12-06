@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Lang, PROFILE, PROJECTS, ProjectItem, UI_COPY } from '../data/portfolio';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { cyberAudio } from '../utils/sound';
 import { THEME_ORDER, THEME_PRESETS, ThemePreset } from '../utils/preferences';
 
@@ -62,8 +63,11 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useFocusTrap(modalRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -298,6 +302,8 @@ export function CommandPalette({
       className="launcher-backdrop"
     >
       <div
+        ref={modalRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="launcher-modal chamfer-card"
       >

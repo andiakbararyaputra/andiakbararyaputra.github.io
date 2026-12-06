@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Printer, X } from 'lucide-react';
 import {
   EXPERIENCE_TIMELINE,
@@ -7,6 +7,7 @@ import {
   PROJECTS,
   STACK_GROUPS,
 } from '../data/portfolio';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { cyberAudio } from '../utils/sound';
 
 interface ResumeModalProps {
@@ -20,6 +21,9 @@ const CURATED_CV_IDS = ['tonal-dots', 'interview-app', 'top250', 'finara', 'sifa
 
 export function ResumeModal({ open, lang, onClose, onSetLang }: ResumeModalProps) {
   const [cvCopied, setCvCopied] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(containerRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -95,6 +99,8 @@ export function ResumeModal({ open, lang, onClose, onSetLang }: ResumeModalProps
       onClick={onClose}
     >
       <div
+        ref={containerRef}
+        tabIndex={-1}
         className="ats-resume-container"
         onClick={(e) => e.stopPropagation()}
       >

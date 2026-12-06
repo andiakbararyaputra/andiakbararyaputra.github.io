@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Lang, PROJECTS, ProjectItem, UI_COPY } from '../data/portfolio';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { RepoTelemetryMap } from '../hooks/useGithubTelemetry';
 import { getRepoMetaForProject } from '../utils/githubMeta';
 import { cyberAudio } from '../utils/sound';
@@ -35,6 +36,9 @@ export function ProjectModal({
   const [galleryIdx, setGalleryIdx] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(panelRef, project !== null);
 
   const headerCopy = UI_COPY.workHeader;
 
@@ -108,11 +112,13 @@ export function ProjectModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${project.title} technical case study`}
+      aria-labelledby="project-modal-title"
       className="project-modal-backdrop"
       onClick={onClose}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="project-modal-panel chamfer-card"
       >
@@ -232,7 +238,7 @@ export function ProjectModal({
           <div className="modal-heading-row">
             <div>
               <div className="modal-category-tag">{project.category[lang]}</div>
-              <h3 className="modal-project-title">{project.title}</h3>
+              <h3 id="project-modal-title" className="modal-project-title">{project.title}</h3>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {repoMeta && (
