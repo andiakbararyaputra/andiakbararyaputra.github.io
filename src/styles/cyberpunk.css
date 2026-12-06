@@ -1354,6 +1354,39 @@ img {
   background: rgba(var(--accent-secondary-rgb), 0.1);
 }
 
+.tech-filter-chip.reset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-color: var(--grid-line-bright);
+  color: var(--accent-volt);
+}
+
+.repo-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.repo-meta-pill.compact {
+  padding: 2px 6px;
+  font-size: 0.62rem;
+  gap: 6px;
+}
+
+.hud-accent-rule {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #06070a 0%, var(--accent-cobalt) 48%, rgba(6, 7, 10, 0.45) 100%);
+}
+
 .archive-empty-state {
   padding: 44px 28px;
   text-align: center;

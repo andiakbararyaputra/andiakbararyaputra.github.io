@@ -943,19 +943,19 @@ export const TELEMETRY_KPIS: TelemetryKpi[] = [
     label: { en: 'VERIFIED GITHUB PROJECTS', id: 'PROYEK GITHUB TERVERIFIKASI' },
   },
   {
-    value: 6,
-    suffix: 'STACKS',
-    label: { en: 'LUA - TS - DART - PY - JAVA', id: 'EKOSISTEM BAHASA UTAMA' },
-  },
-  {
-    value: 60,
-    suffix: 'FPS',
-    label: { en: 'GSAP SCROLL PIPELINE', id: 'PIPELINE ANIMASI GSAP' },
+    value: 3,
+    suffix: 'SUITES',
+    label: { en: 'VITEST & AXE-CORE TESTED', id: 'TERUJI VITEST & AXE-CORE' },
   },
   {
     value: 2,
-    suffix: 'LANG',
-    label: { en: 'EN / ID AUTO-DETECT', id: 'DETEKSI OTOMATIS EN / ID' },
+    suffix: 'BUILDS',
+    label: { en: 'SHIPPED APK & TAURI APPS', id: 'RILIS APK & APLIKASI TAURI' },
+  },
+  {
+    value: 5,
+    suffix: 'LANGS',
+    label: { en: 'TS · PY · DART · LUA · JAVA', id: 'TS · PY · DART · LUA · JAVA' },
   },
 ];
 

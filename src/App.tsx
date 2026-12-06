@@ -260,10 +260,11 @@ export function App() {
           <SelectedWork
             lang={lang}
             activeProject={activeProject}
+            reposByName={telemetry.reposByName}
             onSelectProject={handleSelectProject}
           />
           <ExperienceLog lang={lang} />
-          <TelemetryBanner lang={lang} />
+          <TelemetryBanner lang={lang} publicRepos={telemetry.publicRepos} />
           <SystemStatus
             lang={lang}
             theme={theme}

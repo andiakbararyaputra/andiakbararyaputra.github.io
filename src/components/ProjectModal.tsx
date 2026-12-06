@@ -9,14 +9,18 @@ import {
   Link2,
   Maximize2,
   Minimize2,
+  Star,
   X,
 } from 'lucide-react';
 import { Lang, PROJECTS, ProjectItem, UI_COPY } from '../data/portfolio';
+import { RepoTelemetryMap } from '../hooks/useGithubTelemetry';
+import { getRepoMetaForProject } from '../utils/githubMeta';
 import { cyberAudio } from '../utils/sound';
 
 interface ProjectModalProps {
   project: ProjectItem | null;
   lang: Lang;
+  reposByName: RepoTelemetryMap;
   onClose: () => void;
   onSelectProject: (next: ProjectItem) => void;
 }
@@ -24,6 +28,7 @@ interface ProjectModalProps {
 export function ProjectModal({
   project,
   lang,
+  reposByName,
   onClose,
   onSelectProject,
 }: ProjectModalProps) {
@@ -82,6 +87,8 @@ export function ProjectModal({
       src: project.image,
       caption: project.category,
     };
+
+  const repoMeta = getRepoMetaForProject(project, reposByName);
 
   const handleCopyDeepLink = async () => {
     cyberAudio.playClickBlip();
@@ -227,7 +234,20 @@ export function ProjectModal({
               <div className="modal-category-tag">{project.category[lang]}</div>
               <h3 className="modal-project-title">{project.title}</h3>
             </div>
-            <span className="modal-status-badge">{project.status[lang]}</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {repoMeta && (
+                <span className="repo-meta-pill">
+                  {repoMeta.stars !== null && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <Star size={11} style={{ color: 'var(--accent-volt)' }} />
+                      {repoMeta.stars}
+                    </span>
+                  )}
+                  {repoMeta.updatedLabel && <span>{repoMeta.updatedLabel}</span>}
+                </span>
+              )}
+              <span className="modal-status-badge">{project.status[lang]}</span>
+            </div>
           </div>
 
           <p className="modal-description">{project.description[lang]}</p>

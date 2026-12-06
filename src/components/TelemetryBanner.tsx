@@ -5,9 +5,10 @@ import { Lang, TELEMETRY_KPIS, UI_COPY } from '../data/portfolio';
 
 interface TelemetryBannerProps {
   lang: Lang;
+  publicRepos: number;
 }
 
-export function TelemetryBanner({ lang }: TelemetryBannerProps) {
+export function TelemetryBanner({ lang, publicRepos }: TelemetryBannerProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
 
@@ -72,37 +73,40 @@ export function TelemetryBanner({ lang }: TelemetryBannerProps) {
       <div className="kpi-banner">
         {/* Electric Cobalt KPI Panel */}
         <div className="kpi-cobalt-panel">
-          {TELEMETRY_KPIS.map((kpi) => (
-            <div key={kpi.label.en} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div
-                style={{
-                  fontFamily: 'var(--font-tech)',
-                  fontSize: 'clamp(1.9rem, 3.2vw, 2.8rem)',
-                  fontWeight: 900,
-                  lineHeight: 1,
-                  color: 'var(--accent-volt)',
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                <span className="kpi-counter-val" data-target={kpi.value}>
-                  {kpi.value}
-                </span>
-                <span style={{ fontSize: '0.52em', marginLeft: '4px', color: '#f4f6fa' }}>
-                  {kpi.suffix}
-                </span>
+          {TELEMETRY_KPIS.map((kpi, idx) => {
+            const targetVal = idx === 0 ? publicRepos : kpi.value;
+            return (
+              <div key={kpi.label.en} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div
+                  style={{
+                    fontFamily: 'var(--font-tech)',
+                    fontSize: 'clamp(1.9rem, 3.2vw, 2.8rem)',
+                    fontWeight: 900,
+                    lineHeight: 1,
+                    color: 'var(--accent-volt)',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  <span className="kpi-counter-val" data-target={targetVal}>
+                    {targetVal}
+                  </span>
+                  <span style={{ fontSize: '0.52em', marginLeft: '4px', color: '#f4f6fa' }}>
+                    {kpi.suffix}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '0.7rem',
+                    letterSpacing: '0.1em',
+                    color: 'rgba(244, 246, 250, 0.85)',
+                  }}
+                >
+                  {kpi.label[lang]}
+                </div>
               </div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.7rem',
-                  letterSpacing: '0.1em',
-                  color: 'rgba(244, 246, 250, 0.85)',
-                }}
-              >
-                {kpi.label[lang]}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Acid-Volt Editorial Quote Block */}
@@ -134,7 +138,7 @@ export function TelemetryBanner({ lang }: TelemetryBannerProps) {
             {UI_COPY.telemetryHeader.quote[lang]}
           </p>
 
-          <div style={{ height: '10px', width: '100%' }} className="hazard-stripes" />
+          <div className="hud-accent-rule" aria-hidden="true" />
         </div>
       </div>
 

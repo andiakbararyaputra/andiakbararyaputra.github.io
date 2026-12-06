@@ -2,23 +2,37 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ArrowUpRight, Download, Plus, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowUpRight, Download, Plus, RotateCcw, Search, Star, X } from 'lucide-react';
 import { Lang, PROJECTS, ProjectGroup, ProjectItem, UI_COPY } from '../data/portfolio';
+import { RepoTelemetryMap } from '../hooks/useGithubTelemetry';
+import { getRepoMetaForProject } from '../utils/githubMeta';
 import { cyberAudio } from '../utils/sound';
 import { ProjectModal } from './ProjectModal';
 
 interface SelectedWorkProps {
   lang: Lang;
   activeProject: ProjectItem | null;
+  reposByName: RepoTelemetryMap;
   onSelectProject: (project: ProjectItem | null) => void;
 }
 
 const FILTER_ORDER: ProjectGroup[] = ['all', 'web-ai', 'systems-mobile', 'data-algo'];
-const QUICK_TECH_CHIPS = ['All', 'TypeScript', 'Python', 'Flutter', 'Tauri v2', 'Java', 'PWA'];
+const QUICK_TECH_CHIPS = [
+  'All',
+  'TypeScript',
+  'Next.js',
+  'Python',
+  'Flutter',
+  'Tauri v2',
+  'Lua',
+  'Java',
+  'PWA',
+];
 
 export function SelectedWork({
   lang,
   activeProject,
+  reposByName,
   onSelectProject,
 }: SelectedWorkProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -33,12 +47,16 @@ export function SelectedWork({
   const flagships = useMemo(() => PROJECTS.filter((p) => p.featured), []);
   const archiveBase = useMemo(() => PROJECTS.filter((p) => !p.featured), []);
 
-  const countForGroup = (g: ProjectGroup) =>
-    g === 'all' ? archiveBase.length : archiveBase.filter((p) => p.group === g).length;
+  const isFiltering =
+    activeGroup !== 'all' || activeTech !== 'All' || searchQuery.trim().length > 0;
 
-  const filteredArchive = useMemo(() => {
+  const countForGroup = (g: ProjectGroup) =>
+    g === 'all' ? PROJECTS.length : PROJECTS.filter((p) => p.group === g).length;
+
+  const filteredProjects = useMemo(() => {
+    const source = isFiltering ? PROJECTS : archiveBase;
     const query = searchQuery.trim().toLowerCase();
-    return archiveBase.filter((project) => {
+    return source.filter((project) => {
       if (activeGroup !== 'all' && project.group !== activeGroup) return false;
 
       if (activeTech !== 'All') {
@@ -53,6 +71,7 @@ export function SelectedWork({
           project.code,
           project.category[lang],
           project.tagline[lang],
+          project.description[lang],
           ...project.stack,
         ]
           .join(' ')
@@ -62,7 +81,7 @@ export function SelectedWork({
 
       return true;
     });
-  }, [archiveBase, activeGroup, activeTech, searchQuery, lang]);
+  }, [isFiltering, archiveBase, activeGroup, activeTech, searchQuery, lang]);
 
   useGSAP(
     () => {
@@ -162,189 +181,19 @@ export function SelectedWork({
         <p className="section-subtitle">{header.subtitle[lang]}</p>
       </div>
 
-      {/* Featured Builds (01-03 Split Parallax Cards, exclusive to top section) */}
-      <div className="subbar-label">{header.flagshipTag[lang]}</div>
-
-      <div className="flagship-list">
-        {flagships.map((project, idx) => (
-          <article
-            key={project.id}
-            className={`flagship-card hud-crosshair-box chamfer-card ${idx % 2 === 1 ? 'reversed' : ''}`}
-          >
-            <div className="flagship-body">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.74rem',
-                  }}
-                >
-                  <span style={{ color: 'var(--accent-volt)', fontWeight: 700 }}>
-                    {project.number} // {project.code}
-                  </span>
-                  <span
-                    style={{
-                      padding: '3px 9px',
-                      border: '1px solid var(--grid-line-bright)',
-                      color: 'var(--accent-cyan)',
-                      fontSize: '0.68rem',
-                    }}
-                  >
-                    {project.status[lang]}
-                  </span>
-                </div>
-
-                <h3
-                  style={{
-                    margin: 0,
-                    fontFamily: 'var(--font-display)',
-                    fontSize: 'clamp(1.65rem, 2.7vw, 2.35rem)',
-                    fontWeight: 800,
-                    letterSpacing: '-0.02em',
-                  }}
-                >
-                  {project.title}
-                </h3>
-
-                <p
-                  style={{
-                    margin: 0,
-                    color: 'var(--ink-secondary)',
-                    fontSize: '0.96rem',
-                    lineHeight: 1.62,
-                  }}
-                >
-                  {project.description[lang]}
-                </p>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
-                  {project.stack.map((tech) => (
-                    <span
-                      key={tech}
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.72rem',
-                        padding: '4px 10px',
-                        border: '1px solid rgba(255,255,255,0.14)',
-                        background: 'rgba(255,255,255,0.03)',
-                        color: 'var(--ink-primary)',
-                      }}
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', paddingTop: '8px' }}>
-                <button
-                  type="button"
-                  className="volt-cta"
-                  onClick={() => {
-                    cyberAudio.playClickBlip();
-                    onSelectProject(project);
-                  }}
-                  onMouseEnter={() => cyberAudio.playHoverTick()}
-                >
-                  <Plus size={15} strokeWidth={2.5} />
-                  <span>{header.inspectSpecs[lang]}</span>
-                </button>
-
-                <a
-                  href={project.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ghost-cta"
-                  onMouseEnter={() => cyberAudio.playHoverTick()}
-                >
-                  <span>{header.openRepo[lang]}</span>
-                  <ArrowUpRight size={15} />
-                </a>
-
-                {project.releaseUrl && (
-                  <a
-                    href={project.releaseUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="ghost-cta"
-                    onMouseEnter={() => cyberAudio.playHoverTick()}
-                  >
-                    <Download size={14} style={{ color: 'var(--accent-cyan)' }} />
-                    <span>{project.releaseLabel?.[lang] ?? 'RELEASES'}</span>
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <div className="flagship-media">
-              <img
-                src={project.image}
-                alt={`${project.title}: ${project.category[lang]}`}
-                className="flagship-parallax-img"
-                loading="lazy"
-                decoding="async"
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  boxShadow: 'inset 0 0 36px rgba(6, 7, 10, 0.72)',
-                  pointerEvents: 'none',
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '12px',
-                  left: '12px',
-                  padding: '4px 10px',
-                  background: 'rgba(6, 7, 10, 0.84)',
-                  border: '1px solid var(--grid-line-bright)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.68rem',
-                  color: 'var(--accent-volt)',
-                  letterSpacing: '0.08em',
-                }}
-              >
-                SYS_VIEW // {project.title}
-              </div>
-
-              {project.secondaryImage && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    right: '14px',
-                    bottom: '14px',
-                    width: '142px',
-                    border: '1px solid var(--grid-line-bright)',
-                    background: '#06070a',
-                    overflow: 'hidden',
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.65)',
-                  }}
-                >
-                  <img
-                    src={project.secondaryImage}
-                    alt={`${project.title} Desk Clock plugin`}
-                    style={{ width: '100%', height: 'auto' }}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-
-      {/* Archive Matrix (04-09, zero duplication with Flagship cards above) */}
+      {/* Unified Category + Search + Tech Filter Bar across all 9 repositories */}
       <div className="filter-bar">
         <div className="filter-bar-top">
-          <span className="filter-bar-label">{header.archiveTag[lang]}</span>
-          <div className="filter-tabs" role="tablist" aria-label="Filter archive repositories by category">
+          <span className="filter-bar-label">
+            {isFiltering
+              ? lang === 'id'
+                ? `HASIL_FILTER // ${filteredProjects.length} DARI ${PROJECTS.length} PROYEK`
+                : `FILTERED_INDEX // ${filteredProjects.length} OF ${PROJECTS.length} PROJECTS`
+              : lang === 'id'
+                ? 'CARI & FILTER SEMUA 9 REPOSITORI'
+                : 'SEARCH & FILTER ALL 9 REPOSITORIES'}
+          </span>
+          <div className="filter-tabs" role="tablist" aria-label="Filter projects by category">
             {FILTER_ORDER.map((groupKey) => {
               const isActive = activeGroup === groupKey;
               const count = String(countForGroup(groupKey)).padStart(2, '0');
@@ -378,10 +227,10 @@ export function SelectedWork({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 lang === 'id'
-                  ? 'Cari proyek atau stack (mis. Flutter, Python, Java)...'
-                  : 'Search repo or stack (e.g. Flutter, Python, Java)...'
+                  ? 'Cari 9 proyek atau stack (mis. Next.js, Flutter, Lua)...'
+                  : 'Search all 9 repos or stack (e.g. Next.js, Flutter, Lua)...'
               }
-              aria-label={lang === 'id' ? 'Cari repositori' : 'Search archive repositories'}
+              aria-label={lang === 'id' ? 'Cari proyek' : 'Search all repositories'}
               className="work-search-input"
             />
             {searchQuery && (
@@ -413,17 +262,230 @@ export function SelectedWork({
                 </button>
               );
             })}
+            {isFiltering && (
+              <button
+                type="button"
+                className="tech-filter-chip reset-chip"
+                onClick={resetArchiveFilters}
+              >
+                <RotateCcw size={11} />
+                <span>{lang === 'id' ? 'RESET' : 'RESET'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* 6-Repository Cyber-Brutalist Archive Grid (3x2 on desktop) */}
-      {filteredArchive.length === 0 ? (
+      {/* Featured Builds (01-03 Split Parallax Cards, shown when browsing unfiltered) */}
+      {!isFiltering && (
+        <>
+          <div className="subbar-label">{header.flagshipTag[lang]}</div>
+
+          <div className="flagship-list">
+            {flagships.map((project, idx) => {
+              const repoMeta = getRepoMetaForProject(project, reposByName);
+              return (
+                <article
+                  key={project.id}
+                  className={`flagship-card hud-crosshair-box chamfer-card ${idx % 2 === 1 ? 'reversed' : ''}`}
+                >
+                  <div className="flagship-body">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '10px',
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '0.74rem',
+                        }}
+                      >
+                        <span style={{ color: 'var(--accent-volt)', fontWeight: 700 }}>
+                          {project.number} // {project.code}
+                        </span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          {repoMeta && (
+                            <span className="repo-meta-pill">
+                              {repoMeta.stars !== null && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <Star size={11} style={{ color: 'var(--accent-volt)' }} />
+                                  {repoMeta.stars}
+                                </span>
+                              )}
+                              {repoMeta.updatedLabel && (
+                                <span>{repoMeta.updatedLabel}</span>
+                              )}
+                            </span>
+                          )}
+                          <span
+                            style={{
+                              padding: '3px 9px',
+                              border: '1px solid var(--grid-line-bright)',
+                              color: 'var(--accent-cyan)',
+                              fontSize: '0.68rem',
+                            }}
+                          >
+                            {project.status[lang]}
+                          </span>
+                        </div>
+                      </div>
+
+                      <h3
+                        style={{
+                          margin: 0,
+                          fontFamily: 'var(--font-display)',
+                          fontSize: 'clamp(1.65rem, 2.7vw, 2.35rem)',
+                          fontWeight: 800,
+                          letterSpacing: '-0.02em',
+                        }}
+                      >
+                        {project.title}
+                      </h3>
+
+                      <p
+                        style={{
+                          margin: 0,
+                          color: 'var(--ink-secondary)',
+                          fontSize: '0.96rem',
+                          lineHeight: 1.62,
+                        }}
+                      >
+                        {project.description[lang]}
+                      </p>
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
+                        {project.stack.map((tech) => (
+                          <span
+                            key={tech}
+                            style={{
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: '0.72rem',
+                              padding: '4px 10px',
+                              border: '1px solid rgba(255,255,255,0.14)',
+                              background: 'rgba(255,255,255,0.03)',
+                              color: 'var(--ink-primary)',
+                            }}
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', paddingTop: '8px' }}>
+                      <button
+                        type="button"
+                        className="volt-cta"
+                        onClick={() => {
+                          cyberAudio.playClickBlip();
+                          onSelectProject(project);
+                        }}
+                        onMouseEnter={() => cyberAudio.playHoverTick()}
+                      >
+                        <Plus size={15} strokeWidth={2.5} />
+                        <span>{header.inspectSpecs[lang]}</span>
+                      </button>
+
+                      <a
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ghost-cta"
+                        onMouseEnter={() => cyberAudio.playHoverTick()}
+                      >
+                        <span>{header.openRepo[lang]}</span>
+                        <ArrowUpRight size={15} />
+                      </a>
+
+                      {project.releaseUrl && (
+                        <a
+                          href={project.releaseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="ghost-cta"
+                          onMouseEnter={() => cyberAudio.playHoverTick()}
+                        >
+                          <Download size={14} style={{ color: 'var(--accent-cyan)' }} />
+                          <span>{project.releaseLabel?.[lang] ?? 'RELEASES'}</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flagship-media">
+                    <img
+                      src={project.image}
+                      alt={`${project.title}: ${project.category[lang]}`}
+                      className="flagship-parallax-img"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        boxShadow: 'inset 0 0 36px rgba(6, 7, 10, 0.72)',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: '12px',
+                        left: '12px',
+                        padding: '4px 10px',
+                        background: 'rgba(6, 7, 10, 0.84)',
+                        border: '1px solid var(--grid-line-bright)',
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '0.68rem',
+                        color: 'var(--accent-volt)',
+                        letterSpacing: '0.08em',
+                      }}
+                    >
+                      SYS_VIEW // {project.title}
+                    </div>
+
+                    {project.secondaryImage && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          right: '14px',
+                          bottom: '14px',
+                          width: '142px',
+                          border: '1px solid var(--grid-line-bright)',
+                          background: '#06070a',
+                          overflow: 'hidden',
+                          boxShadow: '0 8px 24px rgba(0,0,0,0.65)',
+                        }}
+                      >
+                        <img
+                          src={project.secondaryImage}
+                          alt={`${project.title} Desk Clock plugin`}
+                          style={{ width: '100%', height: 'auto' }}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="subbar-label">{header.archiveTag[lang]}</div>
+        </>
+      )}
+
+      {/* Archive Grid (04-09) OR Unified Filtered Grid across all 9 Projects */}
+      {filteredProjects.length === 0 ? (
         <div className="archive-empty-state">
           <p>
             {lang === 'id'
-              ? 'Tidak ada repositori arsip yang cocok dengan filter saat ini.'
-              : 'No archive repositories match the current filter.'}
+              ? 'Tidak ada repositori yang cocok dengan filter saat ini.'
+              : 'No repositories match the current filter.'}
           </p>
           <button type="button" className="ghost-cta" onClick={resetArchiveFilters}>
             <RotateCcw size={14} />
@@ -432,122 +494,182 @@ export function SelectedWork({
         </div>
       ) : (
         <div ref={gridRef} className="projects-grid">
-          {filteredArchive.map((project) => (
-            <article
-              key={project.id}
-              className="project-card hud-crosshair-box"
-              onMouseEnter={() => cyberAudio.playHoverTick()}
-            >
-              <div className="project-thumb-wrap">
-                <img
-                  src={project.image}
-                  alt={project.title}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '12px',
-                    left: '12px',
-                    background: 'rgba(6, 7, 10, 0.9)',
-                    border: '1px solid var(--grid-line-bright)',
-                    padding: '4px 9px',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    color: 'var(--accent-volt)',
-                  }}
-                >
-                  {project.number} // {project.code}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  padding: '18px 20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  flex: 1,
-                  gap: '14px',
-                }}
+          {filteredProjects.map((project) => {
+            const repoMeta = getRepoMetaForProject(project, reposByName);
+            return (
+              <article
+                key={project.id}
+                className="project-card hud-crosshair-box"
+                onMouseEnter={() => cyberAudio.playHoverTick()}
               >
-                <div>
+                <div className="project-thumb-wrap">
+                  <img
+                    src={project.image}
+                    alt={project.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <div
                     style={{
+                      position: 'absolute',
+                      top: '12px',
+                      left: '12px',
+                      background: 'rgba(6, 7, 10, 0.9)',
+                      border: '1px solid var(--grid-line-bright)',
+                      padding: '4px 9px',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: '0.68rem',
-                      color: 'var(--accent-cyan)',
-                      letterSpacing: '0.08em',
-                      marginBottom: '6px',
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      color: 'var(--accent-volt)',
                     }}
                   >
-                    {project.category[lang]}
+                    {project.number} // {project.code}
                   </div>
-                  <h3
-                    style={{
-                      margin: '0 0 8px',
-                      fontFamily: 'var(--font-display)',
-                      fontSize: '1.22rem',
-                      fontWeight: 800,
-                    }}
-                  >
-                    {project.title}
-                  </h3>
-                  <p
-                    style={{
-                      margin: 0,
-                      color: 'var(--ink-secondary)',
-                      fontSize: '0.86rem',
-                      lineHeight: 1.55,
-                    }}
-                  >
-                    {project.tagline[lang]}
-                  </p>
+
+                  {project.featured && isFiltering && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: '12px',
+                        right: '12px',
+                        background: 'var(--accent-volt)',
+                        color: '#06070a',
+                        padding: '3px 8px',
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '0.64rem',
+                        fontWeight: 800,
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      FLAGSHIP
+                    </div>
+                  )}
                 </div>
 
                 <div
                   style={{
+                    padding: '18px 20px',
                     display: 'flex',
-                    alignItems: 'center',
+                    flexDirection: 'column',
                     justifyContent: 'space-between',
-                    gap: '8px',
-                    paddingTop: '12px',
-                    borderTop: '1px solid var(--grid-line)',
+                    flex: 1,
+                    gap: '14px',
                   }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      cyberAudio.playClickBlip();
-                      onSelectProject(project);
-                    }}
+                  <div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '0.68rem',
+                          color: 'var(--accent-cyan)',
+                          letterSpacing: '0.08em',
+                        }}
+                      >
+                        {project.category[lang]}
+                      </span>
+                      {repoMeta && (
+                        <span className="repo-meta-pill compact">
+                          {repoMeta.stars !== null && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                              <Star size={10} style={{ color: 'var(--accent-volt)' }} />
+                              {repoMeta.stars}
+                            </span>
+                          )}
+                          {repoMeta.updatedLabel && <span>{repoMeta.updatedLabel}</span>}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3
+                      style={{
+                        margin: '0 0 8px',
+                        fontFamily: 'var(--font-display)',
+                        fontSize: '1.22rem',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {project.title}
+                    </h3>
+                    <p
+                      style={{
+                        margin: 0,
+                        color: 'var(--ink-secondary)',
+                        fontSize: '0.86rem',
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      {project.tagline[lang]}
+                    </p>
+                  </div>
+
+                  <div
                     style={{
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 0,
-                      color: 'var(--accent-volt)',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
-                      letterSpacing: '0.08em',
-                      display: 'inline-flex',
+                      display: 'flex',
                       alignItems: 'center',
-                      gap: '6px',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      paddingTop: '12px',
+                      borderTop: '1px solid var(--grid-line)',
                     }}
                   >
-                    <span>[+] {header.inspectSpecs[lang]}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        cyberAudio.playClickBlip();
+                        onSelectProject(project);
+                      }}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        padding: 0,
+                        color: 'var(--accent-volt)',
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        letterSpacing: '0.08em',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <span>[+] {header.inspectSpecs[lang]}</span>
+                    </button>
 
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                    {project.releaseUrl && (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      {project.releaseUrl && (
+                        <a
+                          href={project.releaseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={project.releaseLabel?.[lang] ?? 'Releases'}
+                          aria-label={`Download ${project.title} release`}
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            border: '1px solid rgba(255,255,255,0.2)',
+                            color: 'var(--accent-cyan)',
+                          }}
+                        >
+                          <Download size={14} />
+                        </a>
+                      )}
                       <a
-                        href={project.releaseUrl}
+                        href={project.repoUrl}
                         target="_blank"
                         rel="noreferrer"
-                        title={project.releaseLabel?.[lang] ?? 'Releases'}
-                        aria-label={`Download ${project.title} release`}
+                        aria-label={`Open ${project.title} repository`}
                         style={{
                           width: '32px',
                           height: '32px',
@@ -555,40 +677,24 @@ export function SelectedWork({
                           alignItems: 'center',
                           justifyContent: 'center',
                           border: '1px solid rgba(255,255,255,0.2)',
-                          color: 'var(--accent-cyan)',
+                          color: 'var(--ink-primary)',
                         }}
                       >
-                        <Download size={14} />
+                        <ArrowUpRight size={15} />
                       </a>
-                    )}
-                    <a
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Open ${project.title} repository`}
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: '1px solid rgba(255,255,255,0.2)',
-                        color: 'var(--ink-primary)',
-                      }}
-                    >
-                      <ArrowUpRight size={15} />
-                    </a>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
 
       <ProjectModal
         project={activeProject}
         lang={lang}
+        reposByName={reposByName}
         onClose={() => onSelectProject(null)}
         onSelectProject={onSelectProject}
       />
