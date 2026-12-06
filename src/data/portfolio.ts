@@ -313,18 +313,18 @@ export const PROJECTS: ProjectItem[] = [
       id: ['Konfigurasi Lua native Hyprland 0.57', 'Skrip install.sh aman dengan rollback', 'Watcher jendela via D-Bus + MPRIS'],
     },
     stack: ['Lua', 'Hyprland 0.57', 'Noctalia v5', 'D-Bus', 'Fish Shell', 'Kvantum'],
-    image: '/images/tonal-dots-main.png',
-    secondaryImage: '/images/tonal-dots-clock.png',
+    image: '/images/tonal-dots-main.webp',
+    secondaryImage: '/images/tonal-dots-clock.webp',
     gallery: [
       {
-        src: '/images/tonal-dots-main.png',
+        src: '/images/tonal-dots-main.webp',
         caption: {
           en: 'Hyprland 0.57 + Noctalia v5 desktop with Material 3 tonal palette',
           id: 'Desktop Hyprland 0.57 + Noctalia v5 dengan palet warna Material 3',
         },
       },
       {
-        src: '/images/tonal-dots-clock.png',
+        src: '/images/tonal-dots-clock.webp',
         caption: {
           en: 'Custom Noctalia Desk Clock plugin with live unread notification badges',
           id: 'Plugin Desk Clock Noctalia kustom dengan badge notifikasi aktif',
@@ -381,10 +381,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['0 server backend (100% browser)', 'Teruji Vitest + axe-core', 'Riwayat 30+ commit'],
     },
     stack: ['TypeScript', 'React 19', 'Tailwind v4', 'MiniSearch', 'PDF.js', 'Vitest'],
-    image: '/images/repos/interview-app.png',
+    image: '/images/repos/interview-app.webp',
     gallery: [
       {
-        src: '/images/repos/interview-app.png',
+        src: '/images/repos/interview-app.webp',
         caption: {
           en: 'Client-side document ingestion, MiniSearch citations, and refusal guardrails',
           id: 'Unggah dokumen di browser, sitasi MiniSearch, dan guardrail penolakan',
@@ -441,10 +441,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['Stack 4 layanan Docker Compose', '250 film + aset cast terindeks', 'Seeder TMDB -> MinIO idempoten'],
     },
     stack: ['Next.js 15', 'Fastify 5', 'MongoDB 7', 'MinIO', 'Docker', 'Tailwind CSS'],
-    image: '/images/repos/top250.png',
+    image: '/images/repos/top250.webp',
     gallery: [
       {
-        src: '/images/repos/top250.png',
+        src: '/images/repos/top250.webp',
         caption: {
           en: 'Next.js 15 dark catalog interface backed by Fastify 5, MongoDB 7, and MinIO',
           id: 'Antarmuka katalog dark mode Next.js 15 dengan backend Fastify 5, MongoDB 7, dan MinIO',
@@ -500,10 +500,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['4 tingkat skala (2x - 16x)', 'Runtime Tauri v2 100% offline', 'Reducer teruji Vitest'],
     },
     stack: ['TypeScript', 'React 19', 'Tauri v2', 'Vite', 'Vitest'],
-    image: '/images/repos/maxres.png',
+    image: '/images/repos/maxres.webp',
     gallery: [
       {
-        src: '/images/repos/maxres.png',
+        src: '/images/repos/maxres.webp',
         caption: {
           en: 'maxres offline desktop UI showing scale selection and live upscaling state',
           id: 'Tampilan desktop offline maxres untuk pemilihan skala dan status proses',
@@ -561,10 +561,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['Rilis APK Android v0.3.0', 'Database Drift SQLite terenkripsi', 'Antarmuka dwibahasa EN / ID'],
     },
     stack: ['Dart', 'Flutter', 'Riverpod', 'Drift SQLite', 'GoRouter', 'Android'],
-    image: '/images/repos/finara.png',
+    image: '/images/repos/finara.webp',
     gallery: [
       {
-        src: '/images/repos/finara.png',
+        src: '/images/repos/finara.webp',
         caption: {
           en: 'Finara Android salary allocator dashboard and investment buckets',
           id: 'Dashboard alokasi gaji dan pos investasi Finara di Android',
@@ -622,10 +622,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['3 node cabang XML-RPC tersinkron', 'Failover gateway otomatis', 'Mode lokal & multi-LAN network.json'],
     },
     stack: ['Python', 'Flask 3', 'XML-RPC', 'JSON Replication', 'Distributed Systems'],
-    image: '/images/repos/bank-terdistribusi.png',
+    image: '/images/repos/bank-terdistribusi.webp',
     gallery: [
       {
-        src: '/images/repos/bank-terdistribusi.png',
+        src: '/images/repos/bank-terdistribusi.webp',
         caption: {
           en: 'Live 3-node topology visualizer and distributed transaction console',
           id: 'Visualisator topologi 3 node dan konsol transaksi terdistribusi',
@@ -681,10 +681,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['377 ulasan tervalidasi (K=3)', 'SSE turun ke 294.67', 'Uji replikasi 10 seed'],
     },
     stack: ['Python', 'Jupyter Notebook', 'Scikit-learn', 'TF-IDF / LSA', 'PSO'],
-    image: '/images/repos/bapenda-clustering.png',
+    image: '/images/repos/bapenda-clustering.webp',
     gallery: [
       {
-        src: '/images/repos/bapenda-clustering.png',
+        src: '/images/repos/bapenda-clustering.webp',
         caption: {
           en: 'Cluster separation and topic distribution chart across 377 Bapenda reviews',
           id: 'Grafik pemisahan cluster dan distribusi 3 topik dari 377 ulasan Bapenda',
@@ -740,10 +740,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['Tanpa library eksternal Java', 'Log langkah closure lengkap', 'Preset otomata uji 0*1*2*'],
     },
     stack: ['Java', 'Subset Construction', 'e-NFA / DFA', 'CLI Toolkit'],
-    image: '/images/repos/nfa-dfa-toolkit.png',
+    image: '/images/repos/nfa-dfa-toolkit.webp',
     gallery: [
       {
-        src: '/images/repos/nfa-dfa-toolkit.png',
+        src: '/images/repos/nfa-dfa-toolkit.webp',
         caption: {
           en: 'Java console transition table output and subset construction trace',
           id: 'Output tabel transisi dan log langkah subset construction di Java CLI',
@@ -801,10 +801,10 @@ export const PROJECTS: ProjectItem[] = [
       id: ['20/20 test hisab Vitest lulus', '10 kriteria falak didukung', 'PWA Next.js mode offline'],
     },
     stack: ['TypeScript', 'Next.js', 'PWA', 'MapLibre', 'Vitest', 'hisab-core'],
-    image: '/images/repos/sifa-falak.png',
+    image: '/images/repos/sifa-falak.webp',
     gallery: [
       {
-        src: '/images/repos/sifa-falak.png',
+        src: '/images/repos/sifa-falak.webp',
         caption: {
           en: 'SIFA spherical hisab transparency view, Qibla compass, and MapLibre mosque locator',
           id: 'Tampilan transparansi rumus hisab SIFA, kompas kiblat, dan peta masjid MapLibre',

@@ -20,8 +20,8 @@
   --grid-line: rgba(255, 255, 255, 0.11);
   --grid-line-bright: rgba(204, 255, 0, 0.42);
 
-  --font-display: 'Syne', 'Orbitron', sans-serif;
-  --font-tech: 'Orbitron', 'Syne', sans-serif;
+  --font-display: 'Syne', 'Space Grotesk', sans-serif;
+  --font-tech: 'Syne', 'Space Grotesk', sans-serif;
   --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
