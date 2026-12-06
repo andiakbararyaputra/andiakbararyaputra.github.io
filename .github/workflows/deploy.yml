@@ -31,6 +31,8 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Run unit and accessibility tests
+        run: pnpm test
       - name: Build static bundle
         run: pnpm run build
       - name: Setup Pages
